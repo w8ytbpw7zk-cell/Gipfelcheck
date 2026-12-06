@@ -15,7 +15,7 @@
   --bg:#ffffff;--surface:#ffffff;--flaeche:#f5f5f3;--flaeche-hover:#efefec;--surface-2:#f1f1ef;
   --ink:#37352f;--ink-2:#6b6a66;--ink-3:#7d7c77;
   --accent-raw:#37352f;--accent:var(--accent-raw);
-  --good:#1f8a53;--warn:#b06a06;--bad:#c0392f;--fog:#5b6b7a;
+  --good:#1f8a53;--warn:#b06a06;--bad:#c0392f;--fog:#5b6b7a;--sun:#d9930f;
   --btn:color-mix(in srgb,var(--ink) 7%,var(--flaeche));
   --primary:#37352f;--primary-ink:#ffffff;
   --shadow-seg:0 1px 2px rgba(0,0,0,.05);
@@ -29,13 +29,13 @@
   --bg:#121212;--surface:#121212;--flaeche:#1e1e1e;--flaeche-hover:#252525;--surface-2:#262626;
   --ink:#ebebea;--ink-2:#b8b7b3;--ink-3:#a09f9a;
   --accent:color-mix(in srgb,var(--accent-raw) 55%,#ffffff);
-  --good:#4cc38a;--warn:#e0a24a;--bad:#ef7a70;--fog:#9fb3c8;
+  --good:#4cc38a;--warn:#e0a24a;--bad:#ef7a70;--fog:#9fb3c8;--sun:#f2bd4b;
   --primary:#ebebea;--primary-ink:#191919;--shadow-seg:none;color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#121212;--surface:#121212;--flaeche:#1e1e1e;--flaeche-hover:#252525;--surface-2:#262626;
   --ink:#ebebea;--ink-2:#b8b7b3;--ink-3:#a09f9a;
   --accent:color-mix(in srgb,var(--accent-raw) 55%,#ffffff);
-  --good:#4cc38a;--warn:#e0a24a;--bad:#ef7a70;--fog:#9fb3c8;
+  --good:#4cc38a;--warn:#e0a24a;--bad:#ef7a70;--fog:#9fb3c8;--sun:#f2bd4b;
   --primary:#ebebea;--primary-ink:#191919;--shadow-seg:none;color-scheme:dark}
 /* neutraler Akzent im Dunkelmodus = Schrift */
 :root[data-accent="neutral"]{--accent-raw:#37352f}
@@ -252,6 +252,24 @@ td .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right
   #result > .half,#sresult > .half{grid-column:span 1}
 }
 
+
+.tone-sun{background:color-mix(in srgb,var(--sun) 10%,var(--flaeche))}
+.tone-sun .ch .ico{background:color-mix(in srgb,var(--sun) 20%,var(--flaeche));color:var(--sun)}
+.sunrow{display:flex;gap:var(--s4);align-items:stretch}
+.sunrow p{flex:1;min-width:0;align-self:center}
+.sunbar{position:relative;flex:0 0 18px;height:96px;border-radius:9px;background:color-mix(in srgb,var(--fog) 30%,var(--flaeche));overflow:visible}
+.sunbar i{position:absolute;left:0;right:0;top:0;border-radius:9px;background:var(--sun)}
+.sunbar b{position:absolute;left:26px;transform:translateY(50%);font-size:11px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.sunrow:has(.sunbar b) p{margin-left:44px}
+.sunlist{display:flex;flex-direction:column;gap:6px}
+.sl{display:flex;align-items:flex-start;gap:var(--s3);padding:10px var(--s3);border-radius:12px;background:var(--btn)}
+.sl > div{min-width:0}
+.sl .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto;margin-top:6px}
+.sl b{font-size:14px;font-weight:650}
+.sl .st{margin-left:auto;font-size:13px;font-weight:600;color:var(--ink-2)}
+.sunline{display:grid;grid-template-columns:repeat(7,minmax(78px,1fr));gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*var(--s4));padding:0 var(--s4)}
+.sunline::-webkit-scrollbar{display:none}
+.sunline .day .dt{font-size:13px}
 footer{color:var(--ink-2);font-size:12px;line-height:1.5;margin-top:var(--s6)}
 
 /* Sheet */
@@ -677,17 +695,17 @@ async function run(){
   const top=new Date(dep.getTime()+upMin*60000), end=new Date(dep.getTime()+durH*3600000);
   const btn=$("go");btn.disabled=true;btn.textContent="Lade Wetter …";
   try{
-    const [ws,wt]=await Promise.all([fetchPoint(state.start,null),fetchPoint(state.climb,state.climb.ele)]);
+    const [ws,wt,wp]=await Promise.all([fetchPoint(state.start,null),fetchPoint(state.climb,state.climb.ele),fetchProfile(state.start).catch(()=>null)]);
     if(my!==runSeq)return;
     const lastT=new Date(ws.hourly.time[ws.hourly.time.length-1]);
     if(end>lastT){throw new Error("So weit reicht die Vorhersage nicht – Abfahrt früher wählen.");}
-    render(ws,wt,dep,top,end,durH);
+    render(ws,wt,dep,top,end,durH,wp);
   }catch(e){if(my===runSeq)netErr(e);}
   finally{if(my===runSeq){btn.disabled=false;btn.textContent="Empfehlung aktualisieren";}}
 }
 $("go").onclick=run;
 
-function render(ws,wt,dep,top,end,durH){
+function render(ws,wt,dep,top,end,durH,wp){
   const c=state.climb, startEle=r0(ws.elevation);
   const Ts=at(ws,"temperature_2m",dep), Tt=at(wt,"temperature_2m",top);
   const Ats=at(ws,"apparent_temperature",dep), Att=at(wt,"apparent_temperature",top);
@@ -777,6 +795,7 @@ function render(ws,wt,dep,top,end,durH){
   <div class="card stat"><span class="lbl">${esc(c.n)} · ${c.ele} m · ${hm(top)}</span><span class="t">${r0(Tt)}°</span>
       <span class="s">gefühlt ${r0(Att)}° · Wind ${r0(windT)} km/h · ${topInCloud===2?"in der Wolke":topInCloud===1?"Wolken nah":ft.why}, Sicht ${visTxt(ft.vis)}</span></div>
   ${outlookHtml("Die nächsten Tage","Start / Gipfel, gleiche Uhrzeit",dayCards)}
+  ${sunCard(sunProfile(wp,top),{when:top,from:Math.min(startEle,c.ele),to:c.ele,name:c.n})}
   <div class="card half ${lightLv===2?"tone-warn":""}">
     ${cardHead("bulb","Nebel und Licht",esc(light))}
     <p class="hint">${esc(lightWhy)}</p>
@@ -958,15 +977,15 @@ async function sRun(){
   const durH=parseFloat($("sdur").value),end=new Date(dep.getTime()+durH*3600000);
   const btn=$("sgo");btn.disabled=true;btn.textContent="Lade …";
   try{
-    const w=await fetchSki(L);if(my!==sSeq)return;
+    const [w,wp]=await Promise.all([fetchSki(L),fetchProfile(state.start||DEFAULT_START).catch(()=>null)]);if(my!==sSeq)return;
     const last=new Date(w.hourly.time[w.hourly.time.length-1]);
     if(end>last)throw new Error("So weit reicht die Vorhersage nicht – früheren Start wählen.");
-    sRender(w,L,dep,end,durH);
+    sRender(w,L,dep,end,durH,wp);
   }catch(e){if(my===sSeq)sErr(e);}
   finally{if(my===sSeq){btn.disabled=false;btn.textContent="Empfehlung aktualisieren";}}
 }
 
-function sRender(w,L,dep,end,durH){
+function sRender(w,L,dep,end,durH,wp){
   const T=at(w,"temperature_2m",dep),Te=at(w,"temperature_2m",end),A=at(w,"apparent_temperature",dep);
   const wind=at(w,"wind_speed_10m",dep),gust=at(w,"wind_gusts_10m",dep);
   const depth=(at(w,"snow_depth",dep)||0)*100; // cm
@@ -1049,6 +1068,7 @@ function sRender(w,L,dep,end,durH){
       <div class="snowbar" aria-hidden="true"><i style="width:${Math.min(100,depth/60*100)}%"></i></div>
       <span class="s">Neuschnee 24 h: ${r0(new24)} cm · 72 h: ${r0(new72)} cm · Nullgradgrenze ${fz!=null?r0(fz/50)*50+" m":"–"}</span></div>
   ${outlookHtml("Die nächsten Tage","Temperatur und Schnee, gleiche Uhrzeit",sCards)}
+  ${sunCard(sunProfile(wp,dep),{when:dep,ele:L.ele,name:L.n})}
   <div class="card third">${cardHead("layers","Spur und Schnee",esc(snowTxt))}
     <ul>${cond.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>
     <p class="hint">Zum Ende (${hm(end)}): ${r0(Te)}°.</p></div>
@@ -1069,6 +1089,109 @@ function sRender(w,L,dep,end,durH){
     <p class="hint">Schneehöhe aus dem Wettermodell, nicht gemessen – an der Loipe kann deutlich mehr oder weniger liegen.</p></div>`;
 }
 
+
+// ================= Sonne über dem Nebel =================
+const PLEVELS=[1000,975,950,925,900,850,800,700];
+const PROFILE_VARS=HOURLY+",cloud_cover_mid,cloud_cover_high,"+PLEVELS.map(p=>`geopotential_height_${p}hPa,relative_humidity_${p}hPa,cloud_cover_${p}hPa,temperature_${p}hPa`).join(",");
+async function fetchProfile(p){
+  const key="prof|"+p.lat.toFixed(2)+"|"+p.lon.toFixed(2);const hit=wxCache.get(key);
+  if(hit&&Date.now()-hit.t<10*60000)return hit.p;
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&hourly=${PROFILE_VARS}&daily=sunrise,sunset&timezone=Europe%2FBerlin&forecast_days=7&past_days=1`;
+  const pr=getJSON(u);wxCache.set(key,{t:Date.now(),p:pr});pr.catch(()=>wxCache.delete(key));return pr;
+}
+// Wo endet die Nebel-/Hochnebelschicht? Ergebnis gilt für die Region um den Startort.
+function sunProfile(w,d){
+  if(!w||!w.hourly||!w.hourly.geopotential_height_850hPa)return null;
+  const ground=w.elevation||0;
+  const sun=sunFor(w,d);
+  const night=sun?(d<sun.rise||d>sun.set):false;
+  const pts=PLEVELS.map(p=>({h:at(w,`geopotential_height_${p}hPa`,d),rh:at(w,`relative_humidity_${p}hPa`,d),cc:at(w,`cloud_cover_${p}hPa`,d),t:at(w,`temperature_${p}hPa`,d)}))
+    .filter(x=>x.h!=null&&x.rh!=null&&x.h>ground+30).sort((a,b)=>a.h-b.h);
+  const above=Math.max(at(w,"cloud_cover_mid",d)||0,at(w,"cloud_cover_high",d)||0);
+  const res={ground,night,aboveCloudy:above>=75,above};
+  if(!pts.length)return Object.assign(res,{kind:"unknown"});
+  const wet=x=>x.rh>=92||(x.cc!=null&&x.cc>=60);
+  if(!wet(pts[0])){
+    const f=fogAt(w,d);
+    if(f.lv===2){const top=ground+150;return Object.assign(res,{kind:"ground",top,sunFrom:r50(top+50)});}
+    return Object.assign(res,{kind:"none"});
+  }
+  let k=0;while(k+1<pts.length&&wet(pts[k+1]))k++;
+  if(k===pts.length-1||pts[k].h>2600)return Object.assign(res,{kind:"deep",top:pts[k].h});
+  const a=pts[k],b=pts[k+1];
+  const ra=Math.max(a.rh,a.cc!=null&&a.cc>=60?95:0),rb=b.rh;
+  let frac=ra>rb?(ra-92)/(ra-rb):0.5;frac=Math.min(1,Math.max(0,frac));
+  const top=a.h+frac*(b.h-a.h);
+  const inversion=b.t!=null&&a.t!=null&&b.t>a.t;
+  return Object.assign(res,{kind:"layer",top:r50(top),sunFrom:r50(top+50),inversion});
+}
+function r50(x){return Math.round(x/50)*50;}
+// Status eines Ortes in einer bestimmten Höhe
+function sunAt(sp,ele){
+  if(!sp||sp.kind==="unknown")return{s:"?",t:"unbekannt"};
+  if(sp.night)return{s:"night",t:"dunkel"};
+  if(sp.kind==="deep")return{s:"fog",t:"in Wolken"};
+  if(sp.kind==="none")return sp.aboveCloudy?{s:"cloud",t:"bewölkt"}:{s:"sun",t:"Sonne"};
+  if(ele>=sp.sunFrom+100)return sp.aboveCloudy?{s:"cloud",t:"über dem Nebel, aber bewölkt"}:{s:"sun",t:"Sonne"};
+  if(ele>=sp.sunFrom-100)return{s:"edge",t:"Grenzbereich"};
+  return{s:"fog",t:"im Nebel"};
+}
+function sunHeadline(sp){
+  if(!sp||sp.kind==="unknown")return["Keine Höhendaten","Für diese Zeit liefert das Modell kein Höhenprofil."];
+  if(sp.night)return["Dunkel","Zu dieser Zeit ist die Sonne nicht aufgegangen."];
+  if(sp.kind==="none")return sp.aboveCloudy?["Kein Nebel, aber bewölkt",`Keine tiefe Nebelschicht. Darüber ${r0(sp.above)} % Wolken in mittlerer und großer Höhe.`]:["Sonne bis ins Tal","Keine Nebel- oder Hochnebelschicht im Modell."];
+  if(sp.kind==="deep")return["Keine Sonne in Reichweite",`Feuchte Luft bis über ${r50(sp.top)} m – auch die höchsten Gipfel stecken in Wolken.`];
+  if(sp.kind==="ground")return[`Sonne ab ca. ${sp.sunFrom} m`,"Flacher Bodennebel im Tal, schon wenig weiter oben ist es frei."];
+  return[`Sonne ab ca. ${sp.sunFrom} m`,`Hochnebel bis etwa ${sp.top} m${sp.inversion?", darüber wärmer (Inversion)":""}.${sp.aboveCloudy?` Oben trotzdem ${r0(sp.above)} % höhere Wolken.`:""}`];
+}
+// Anteil eines Anstiegs von fromEle bis toEle in der Sonne
+function sunShare(sp,fromEle,toEle){
+  if(!sp||sp.night||sp.kind==="unknown")return null;
+  if(sp.kind==="deep")return 0;
+  if(sp.kind==="none")return sp.aboveCloudy?0:1;
+  if(sp.aboveCloudy)return 0;
+  if(sp.sunFrom<=fromEle)return 1;
+  if(sp.sunFrom>=toEle)return 0;
+  return (toEle-sp.sunFrom)/(toEle-fromEle);
+}
+function sunBar(fromEle,toEle,sp){
+  const sh=sunShare(sp,fromEle,toEle);
+  const pct=sh==null?0:Math.round(sh*100);
+  return `<div class="sunbar" role="img" aria-label="${pct} % des Anstiegs in der Sonne"><i style="height:${pct}%"></i>
+    ${sp&&sp.sunFrom&&sh>0&&sh<1?`<b style="bottom:${100-pct}%">${sp.sunFrom} m</b>`:""}</div>`;
+}
+const SUNDOT={sun:"var(--sun)",edge:"var(--warn)",cloud:"var(--ink-3)",fog:"var(--fog)",night:"var(--ink-3)","?":"var(--ink-3)"};
+function sunPlaces(sp){
+  const all=[...MINE,...MORE].map(c=>({n:c.n,ele:c.ele})).concat([...LOIPEN_MINE,...LOIPEN_MORE].map(c=>({n:c.n,ele:c.ele})));
+  const by=new Map();all.forEach(x=>{const o=by.get(x.n);if(!o||x.ele>o.ele)by.set(x.n,x);});
+  const list=[...by.values()].sort((a,b)=>b.ele-a.ele);
+  const groups=[["sun","In der Sonne"],["edge","Grenzbereich"],["cloud","Über dem Nebel, aber bewölkt"],["fog","Im Nebel oder in Wolken"],["night","Dunkel"]];
+  const rows=groups.map(([k,lbl])=>{const xs=list.filter(x=>sunAt(sp,x.ele).s===k);if(!xs.length)return "";
+    return `<div class="sl"><span class="dot" style="background:${SUNDOT[k]}"></span><div><b>${lbl}</b><div class="hint">${xs.map(x=>`<span style="white-space:nowrap">${esc(x.n)} ${x.ele}&nbsp;m</span>`).join(" · ")}</div></div></div>`;}).join("");
+  return `<div class="sunlist">${rows}</div>`;
+}
+function sunCard(sp,opts){
+  const [h,sub]=sunHeadline(sp);
+  let climbTxt="";
+  if(opts.from!=null&&opts.to!=null&&sp&&!sp.night){
+    const sh=sunShare(sp,opts.from,opts.to);
+    if(sh!=null){
+      const hm_=Math.round(sh*(opts.to-opts.from)/10)*10;
+      climbTxt=sh>=1?`${esc(opts.name)}: der ganze Anstieg liegt in der Sonne.`
+        :sh<=0?`${esc(opts.name)}: kein Abschnitt in der Sonne.`
+        :`${esc(opts.name)}: die oberen <b>${Math.round(sh*100)} %</b> in der Sonne – ab ca. ${sp.sunFrom} m, also die letzten ${hm_} Höhenmeter.`;
+    }
+  } else if(opts.ele!=null&&sp&&!sp.night){
+    const st=sunAt(sp,opts.ele);
+    climbTxt=`${esc(opts.name)} (${opts.ele} m): <b>${esc(st.t)}</b>.`;
+  }
+  return `<div class="card half sun ${sp&&(sp.kind==="layer"||sp.kind==="ground"||sp.kind==="none")&&!sp.aboveCloudy&&!sp.night?"tone-sun":""}">
+    ${cardHead("sun",h,`${esc(sub)} Gilt für ${hm(opts.when)} Uhr.`)}
+    ${opts.from!=null?`<div class="sunrow">${sunBar(opts.from,opts.to,sp)}<p>${climbTxt}</p></div>`:climbTxt?`<p>${climbTxt}</p>`:""}
+    ${sp&&!sp.night&&sp.kind!=="unknown"?sunPlaces(sp):""}
+    <p class="hint">Aus dem Höhenprofil des Wettermodells für die Region ${esc(state.start?state.start.name.split(",")[0]:"")}. Die Grenze ist auf etwa ±150 m genau.</p>
+  </div>`;
+}
 
 // ================= Wo geht's? =================
 const wstate={sport:"both"};
@@ -1094,7 +1217,8 @@ async function wRun(){
     const jobs=[];
     if(wstate.sport!=="ski")jobs.push(fetchPoint(state.start,null),fetchMulti(climbs,HOURLY,"wb"));else jobs.push(null,null);
     if(wstate.sport!=="bike")jobs.push(fetchMulti(loipen,SKI_HOURLY,"ws"));else jobs.push(null);
-    const [ws,wb,wsk]=await Promise.all(jobs);if(my!==wSeq)return;
+    jobs.push(fetchProfile(state.start).catch(()=>null));
+    const [ws,wb,wsk,wp]=await Promise.all(jobs);if(my!==wSeq)return;
     const t0=new Date();t0.setHours(0,0,0,0);
     const days=[...Array(7)].map((_,k)=>{const d=new Date(t0);d.setDate(d.getDate()+k);d.setHours(hh,mm,0,0);return d;});
     const bDur=parseFloat($("dur").value)*3600000,sDur=parseFloat($("sdur").value)*3600000;
@@ -1141,6 +1265,16 @@ async function wRun(){
     };
     $("wresult").innerHTML=`
       <div class="card best tone-good">${cardHead("star","Geht gut",`nächste 3 Tage um ${pad(hh)}:${pad(mm)} Uhr`)}${bestHtml}</div>
+      <div class="card">${cardHead("sun","Sonne ab welcher Höhe?",`7 Tage um ${pad(hh)}:${pad(mm)} Uhr`)}
+        <div class="sunline">${days.map((d,k)=>{const sp=sunProfile(wp,d);const lbl=k===0?"Heute":k===1?"Morgen":DAYN[d.getDay()];
+          let v="–",t="keine Daten",lv=1;
+          if(sp&&sp.night){v="dunkel";t="";}
+          else if(sp&&sp.kind==="none"){v=sp.aboveCloudy?"bewölkt":"überall";t=sp.aboveCloudy?"kein Nebel":"kein Nebel";lv=sp.aboveCloudy?1:0;}
+          else if(sp&&sp.kind==="deep"){v="keine";t="Wolken bis hoch hinauf";lv=2;}
+          else if(sp&&(sp.kind==="layer"||sp.kind==="ground")){v=`ab ${sp.sunFrom} m`;t=sp.aboveCloudy?"oben bewölkt":"darüber Sonne";lv=sp.aboveCloudy?1:0;}
+          return `<div class="day lv${lv}"><span class="dn">${lbl}</span><span class="dd">${d.getDate()}.${d.getMonth()+1}.</span><span class="dt">${v}</span><span class="dl">${t}</span></div>`;}).join("")}</div>
+        ${(()=>{const sp=sunProfile(wp,days[0]<now?days[1]:days[0]);return sp&&!sp.night&&sp.kind!=="unknown"?`<p class="hint">${days[0]<now?"Morgen":"Heute"} um ${pad(hh)}:${pad(mm)} Uhr:</p>`+sunPlaces(sp):"";})()}
+        <p class="hint">Grenze aus dem Höhenprofil des Wettermodells, etwa ±150 m genau.</p></div>
       <div class="card">${cardHead("calendar","Übersicht 7 Tage","Antippen öffnet die Details")}
         <div class="tl"><table class="mx"><thead>${head}</thead><tbody>${rows}</tbody></table></div>
         <p class="hint">Grün gut, gelb geht so, grau eher nicht. Strich: Zeit vorbei oder außerhalb der Vorhersage. Ab Tag 4 unsicherer.</p></div>`;
